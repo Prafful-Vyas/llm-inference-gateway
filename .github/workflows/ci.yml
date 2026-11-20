@@ -29,7 +29,7 @@ jobs:
   # Real vLLM (CPU build) serving Qwen2.5-0.5B-Instruct behind the gateway.
   vllm-bench:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 90
     env:
       VLLM_IMAGE: vllm/vllm-openai-cpu:v0.34.0-x86_64
       MODEL: Qwen/Qwen2.5-0.5B-Instruct
