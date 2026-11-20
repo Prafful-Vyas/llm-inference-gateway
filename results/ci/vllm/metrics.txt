@@ -1,0 +1,9 @@
+llmgw_requests_total{backend="vllm-qwen-0.5b",model="small",status="ok"} 369.0
+llmgw_requests_total{backend="mock-large",model="large",status="ok"} 1.0
+llmgw_ttft_seconds_count{backend="vllm-qwen-0.5b"} 368.0
+llmgw_tokens_total{backend="vllm-qwen-0.5b",kind="prompt"} 152431.0
+llmgw_tokens_total{backend="vllm-qwen-0.5b",kind="completion"} 18568.0
+llmgw_tokens_total{backend="mock-large",kind="prompt"} 6250.0
+llmgw_tokens_total{backend="mock-large",kind="completion"} 8.0
+llmgw_cost_usd_total{backend="vllm-qwen-0.5b"} 0.0
+llmgw_cost_usd_total{backend="mock-large"} 0.0

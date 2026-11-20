@@ -1,0 +1,57 @@
+{
+  "title": "vLLM CPU, unique-prefix",
+  "args": {
+    "url": "http://127.0.0.1:8080/v1",
+    "model": "small",
+    "concurrency": [
+      1,
+      4
+    ],
+    "requests": 24,
+    "max_tokens": 16,
+    "workload": "unique-prefix",
+    "ignore_eos": true,
+    "usd_per_hour": 0.0,
+    "timeout": 600,
+    "title": "vLLM CPU, unique-prefix",
+    "out": "results/vllm-unique-prefix.json"
+  },
+  "rows": [
+    {
+      "concurrency": 1,
+      "requests": 24,
+      "errors": 0,
+      "wall_s": 67.62,
+      "req_per_s": 0.355,
+      "output_tok_per_s": 5.7,
+      "ttft_p50_ms": 1597.4,
+      "ttft_p95_ms": 1737.1,
+      "tpot_p50_ms": 88.84,
+      "e2e_p50_s": 2.929,
+      "e2e_p95_s": 3.07,
+      "mean_prompt_tokens": 1379.8,
+      "mean_output_tokens": 16.0,
+      "backends": {
+        "vllm-qwen-0.5b": 24
+      }
+    },
+    {
+      "concurrency": 4,
+      "requests": 24,
+      "errors": 0,
+      "wall_s": 13.08,
+      "req_per_s": 1.835,
+      "output_tok_per_s": 29.4,
+      "ttft_p50_ms": 667.7,
+      "ttft_p95_ms": 810.1,
+      "tpot_p50_ms": 97.3,
+      "e2e_p50_s": 2.159,
+      "e2e_p95_s": 2.282,
+      "mean_prompt_tokens": 1379.8,
+      "mean_output_tokens": 16.0,
+      "backends": {
+        "vllm-qwen-0.5b": 24
+      }
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "title": "Mock backend, through the gateway",
+  "args": {
+    "url": "http://127.0.0.1:8080/v1",
+    "model": "small",
+    "concurrency": [
+      1,
+      16,
+      64
+    ],
+    "requests": 128,
+    "max_tokens": 32,
+    "workload": "short",
+    "ignore_eos": false,
+    "usd_per_hour": 0.0,
+    "timeout": 600,
+    "title": "Mock backend, through the gateway",
+    "out": "results/overhead-gateway.json"
+  },
+  "rows": [
+    {
+      "concurrency": 1,
+      "requests": 128,
+      "errors": 0,
+      "wall_s": 47.46,
+      "req_per_s": 2.697,
+      "output_tok_per_s": 86.3,
+      "ttft_p50_ms": 53.2,
+      "ttft_p95_ms": 53.4,
+      "tpot_p50_ms": 10.24,
+      "e2e_p50_s": 0.37,
+      "e2e_p95_s": 0.374,
+      "mean_prompt_tokens": 7.8,
+      "mean_output_tokens": 32.0,
+      "backends": {
+        "mock": 128
+      }
+    },
+    {
+      "concurrency": 16,
+      "requests": 128,
+      "errors": 0,
+      "wall_s": 3.08,
+      "req_per_s": 41.589,
+      "output_tok_per_s": 1330.8,
+      "ttft_p50_ms": 54.6,
+      "ttft_p95_ms": 86.5,
+      "tpot_p50_ms": 10.36,
+      "e2e_p50_s": 0.377,
+      "e2e_p95_s": 0.409,
+      "mean_prompt_tokens": 7.8,
+      "mean_output_tokens": 32.0,
+      "backends": {
+        "mock": 128
+      }
+    },
+    {
+      "concurrency": 64,
+      "requests": 128,
+      "errors": 0,
+      "wall_s": 1.63,
+      "req_per_s": 78.486,
+      "output_tok_per_s": 2511.6,
+      "ttft_p50_ms": 179.4,
+      "ttft_p95_ms": 800.1,
+      "tpot_p50_ms": 10.58,
+      "e2e_p50_s": 0.52,
+      "e2e_p95_s": 1.119,
+      "mean_prompt_tokens": 7.8,
+      "mean_output_tokens": 32.0,
+      "backends": {
+        "mock": 128
+      }
+    }
+  ]
+}

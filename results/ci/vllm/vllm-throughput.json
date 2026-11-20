@@ -1,0 +1,99 @@
+{
+  "title": "vLLM CPU, Qwen2.5-0.5B, through gateway",
+  "args": {
+    "url": "http://127.0.0.1:8080/v1",
+    "model": "small",
+    "concurrency": [
+      1,
+      4,
+      16,
+      32
+    ],
+    "requests": 64,
+    "max_tokens": 64,
+    "workload": "short",
+    "ignore_eos": true,
+    "usd_per_hour": 0.17,
+    "timeout": 600,
+    "title": "vLLM CPU, Qwen2.5-0.5B, through gateway",
+    "out": "results/vllm-throughput.json"
+  },
+  "rows": [
+    {
+      "concurrency": 1,
+      "requests": 64,
+      "errors": 0,
+      "wall_s": 363.32,
+      "req_per_s": 0.176,
+      "output_tok_per_s": 11.3,
+      "ttft_p50_ms": 117.6,
+      "ttft_p95_ms": 124.7,
+      "tpot_p50_ms": 88.32,
+      "e2e_p50_s": 5.683,
+      "e2e_p95_s": 5.769,
+      "mean_prompt_tokens": 36.4,
+      "mean_output_tokens": 64.0,
+      "backends": {
+        "vllm-qwen-0.5b": 64
+      },
+      "usd_per_1m_output_tokens": 4.189
+    },
+    {
+      "concurrency": 4,
+      "requests": 64,
+      "errors": 0,
+      "wall_s": 96.23,
+      "req_per_s": 0.665,
+      "output_tok_per_s": 42.6,
+      "ttft_p50_ms": 288.8,
+      "ttft_p95_ms": 312.7,
+      "tpot_p50_ms": 90.96,
+      "e2e_p50_s": 6.009,
+      "e2e_p95_s": 6.098,
+      "mean_prompt_tokens": 36.4,
+      "mean_output_tokens": 64.0,
+      "backends": {
+        "vllm-qwen-0.5b": 64
+      },
+      "usd_per_1m_output_tokens": 1.109
+    },
+    {
+      "concurrency": 16,
+      "requests": 64,
+      "errors": 0,
+      "wall_s": 28.39,
+      "req_per_s": 2.254,
+      "output_tok_per_s": 144.3,
+      "ttft_p50_ms": 789.4,
+      "ttft_p95_ms": 867.4,
+      "tpot_p50_ms": 99.93,
+      "e2e_p50_s": 7.075,
+      "e2e_p95_s": 7.179,
+      "mean_prompt_tokens": 36.4,
+      "mean_output_tokens": 64.0,
+      "backends": {
+        "vllm-qwen-0.5b": 64
+      },
+      "usd_per_1m_output_tokens": 0.327
+    },
+    {
+      "concurrency": 32,
+      "requests": 64,
+      "errors": 0,
+      "wall_s": 20.13,
+      "req_per_s": 3.179,
+      "output_tok_per_s": 203.5,
+      "ttft_p50_ms": 1481.6,
+      "ttft_p95_ms": 1689.9,
+      "tpot_p50_ms": 135.58,
+      "e2e_p50_s": 10.005,
+      "e2e_p95_s": 10.238,
+      "mean_prompt_tokens": 36.4,
+      "mean_output_tokens": 64.0,
+      "backends": {
+        "vllm-qwen-0.5b": 64
+      },
+      "usd_per_1m_output_tokens": 0.232
+    }
+  ]
+}

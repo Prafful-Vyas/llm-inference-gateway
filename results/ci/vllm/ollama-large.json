@@ -1,0 +1,57 @@
+{
+  "title": "Ollama on GTX 1650, large",
+  "args": {
+    "url": "http://127.0.0.1:8081/v1",
+    "model": "large",
+    "concurrency": [
+      1,
+      4
+    ],
+    "requests": 24,
+    "max_tokens": 64,
+    "workload": "short",
+    "ignore_eos": false,
+    "usd_per_hour": 0.0,
+    "timeout": 600,
+    "title": "Ollama on GTX 1650, large",
+    "out": "results/ollama-large.json"
+  },
+  "rows": [
+    {
+      "concurrency": 1,
+      "requests": 24,
+      "errors": 0,
+      "wall_s": 29.71,
+      "req_per_s": 0.808,
+      "output_tok_per_s": 41.8,
+      "ttft_p50_ms": 300.5,
+      "ttft_p95_ms": 310.4,
+      "tpot_p50_ms": 18.64,
+      "e2e_p50_s": 1.454,
+      "e2e_p95_s": 1.489,
+      "mean_prompt_tokens": 36.6,
+      "mean_output_tokens": 51.8,
+      "backends": {
+        "ollama-qwen-3b": 24
+      }
+    },
+    {
+      "concurrency": 4,
+      "requests": 24,
+      "errors": 0,
+      "wall_s": 25.11,
+      "req_per_s": 0.956,
+      "output_tok_per_s": 49.5,
+      "ttft_p50_ms": 3190.0,
+      "ttft_p95_ms": 3813.6,
+      "tpot_p50_ms": 19.08,
+      "e2e_p50_s": 4.105,
+      "e2e_p95_s": 4.992,
+      "mean_prompt_tokens": 36.6,
+      "mean_output_tokens": 51.8,
+      "backends": {
+        "ollama-qwen-3b": 24
+      }
+    }
+  ]
+}

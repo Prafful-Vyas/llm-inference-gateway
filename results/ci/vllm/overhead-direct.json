@@ -1,0 +1,70 @@
+{
+  "title": "Mock backend, direct",
+  "args": {
+    "url": "http://127.0.0.1:9001/v1",
+    "model": "mock",
+    "concurrency": [
+      1,
+      16,
+      64
+    ],
+    "requests": 256,
+    "max_tokens": 32,
+    "workload": "short",
+    "ignore_eos": false,
+    "usd_per_hour": 0.0,
+    "timeout": 600,
+    "title": "Mock backend, direct",
+    "out": "results/overhead-direct.json"
+  },
+  "rows": [
+    {
+      "concurrency": 1,
+      "requests": 256,
+      "errors": 0,
+      "wall_s": 261.62,
+      "req_per_s": 0.979,
+      "output_tok_per_s": 31.3,
+      "ttft_p50_ms": 60.9,
+      "ttft_p95_ms": 72.9,
+      "tpot_p50_ms": 31.22,
+      "e2e_p50_s": 1.028,
+      "e2e_p95_s": 1.042,
+      "mean_prompt_tokens": 7.8,
+      "mean_output_tokens": 32.0,
+      "backends": {}
+    },
+    {
+      "concurrency": 16,
+      "requests": 256,
+      "errors": 0,
+      "wall_s": 15.66,
+      "req_per_s": 16.343,
+      "output_tok_per_s": 523.0,
+      "ttft_p50_ms": 61.0,
+      "ttft_p95_ms": 85.8,
+      "tpot_p50_ms": 29.4,
+      "e2e_p50_s": 0.978,
+      "e2e_p95_s": 1.039,
+      "mean_prompt_tokens": 7.8,
+      "mean_output_tokens": 32.0,
+      "backends": {}
+    },
+    {
+      "concurrency": 64,
+      "requests": 256,
+      "errors": 0,
+      "wall_s": 3.96,
+      "req_per_s": 64.575,
+      "output_tok_per_s": 2066.4,
+      "ttft_p50_ms": 119.2,
+      "ttft_p95_ms": 192.3,
+      "tpot_p50_ms": 24.7,
+      "e2e_p50_s": 0.892,
+      "e2e_p95_s": 1.108,
+      "mean_prompt_tokens": 7.8,
+      "mean_output_tokens": 32.0,
+      "backends": {}
+    }
+  ]
+}
