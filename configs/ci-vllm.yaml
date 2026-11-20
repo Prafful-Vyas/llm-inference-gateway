@@ -1,0 +1,25 @@
+# CI: vLLM's CPU server (Qwen2.5-0.5B-Instruct) plus a mock backend as the second model.
+# Cost is the hardware price spread over measured throughput; see bench/ for how it is derived.
+backends:
+  - name: vllm-qwen-0.5b
+    url: ${VLLM_URL:-http://127.0.0.1:8000/v1}
+    model: Qwen/Qwen2.5-0.5B-Instruct
+    max_inflight: 32
+    first_token_timeout_s: 120
+    timeout_s: 600
+  - name: mock-large
+    url: ${MOCK_URL:-http://127.0.0.1:9001/v1}
+    model: mock
+    max_inflight: 64
+
+models:
+  small: [vllm-qwen-0.5b]
+  large: [mock-large]
+
+routing:
+  default: small
+  rules:
+    - {when: {header: "x-quality=high"}, model: large, reason: quality_header}
+    - {when: {min_prompt_tokens: 1000}, model: large, reason: long_prompt}
+  fallback:
+    small: [large]

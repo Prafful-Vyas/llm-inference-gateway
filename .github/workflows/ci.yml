@@ -1,0 +1,109 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements-dev.txt
+      - run: pytest
+
+  # Gateway overhead with a mock backend (50 ms TTFT, 10 ms/token), direct vs through the gateway.
+  overhead:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: MOCK_TPOT_MS=10 bash bench/overhead.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: overhead, path: results/ }
+
+  # Real vLLM (CPU build) serving Qwen2.5-0.5B-Instruct behind the gateway.
+  vllm-bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      VLLM_IMAGE: vllm/vllm-openai-cpu:v0.34.0-x86_64
+      MODEL: Qwen/Qwen2.5-0.5B-Instruct
+      # Hardware price used for $/1M tokens: an on-demand 4-vCPU cloud VM (assumption, see README).
+      USD_PER_HOUR: "0.17"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: CPU info
+        run: |
+          lscpu | grep -E "Model name|^CPU\(s\)"
+          grep -o -w -E "avx512f|avx2" /proc/cpuinfo | sort | uniq -c
+          free -g
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-${{ env.MODEL }}
+      - name: Start vLLM
+        run: |
+          docker run -d --name vllm -p 8000:8000 --shm-size=4g \
+            --cap-add SYS_NICE --security-opt seccomp=unconfined \
+            -v ~/.cache/huggingface:/root/.cache/huggingface \
+            -e VLLM_CPU_KVCACHE_SPACE=4 \
+            --entrypoint vllm "$VLLM_IMAGE" serve "$MODEL" \
+            --dtype bfloat16 --max-model-len 4096 --max-num-seqs 32
+          for i in $(seq 1 180); do
+            curl -sf localhost:8000/v1/models >/dev/null && echo "vLLM up after $((i*5))s" && exit 0
+            docker ps -q -f name=vllm | grep -q . || break
+            sleep 5
+          done
+          docker logs vllm | tail -80; exit 1
+      - name: Start mock backend and gateway
+        run: |
+          python -m uvicorn gateway.mock_llm:app --port 9001 --log-level warning &
+          GATEWAY_CONFIG=configs/ci-vllm.yaml python -m uvicorn gateway.app:create_app_from_env --factory \
+            --port 8080 --log-level warning &
+          for i in $(seq 1 30); do curl -sf localhost:8080/health && break; sleep 1; done
+      - name: Throughput vs concurrency (through the gateway)
+        run: |
+          python -m bench.loadgen --url http://127.0.0.1:8080/v1 --model small --workload short \
+            --concurrency 1 4 16 32 --requests 64 --max-tokens 64 --ignore-eos --usd-per-hour "$USD_PER_HOUR" \
+            --title "vLLM CPU, Qwen2.5-0.5B, through gateway" --out results/vllm-throughput.json
+      - name: Gateway overhead on vLLM (direct)
+        run: |
+          python -m bench.loadgen --url http://127.0.0.1:8000/v1 --model "$MODEL" --workload short \
+            --concurrency 1 16 --requests 48 --max-tokens 64 --ignore-eos \
+            --title "vLLM CPU, Qwen2.5-0.5B, direct (no gateway)" --out results/vllm-direct.json
+      - name: Prefix caching (shared vs unique ~1.7k-token system prompt)
+        run: |
+          for w in unique-prefix shared-prefix; do
+            python -m bench.loadgen --url http://127.0.0.1:8080/v1 --model small --workload $w \
+              --concurrency 1 4 --requests 24 --max-tokens 16 --ignore-eos \
+              --title "vLLM CPU, $w" --out results/vllm-$w.json
+          done
+      - name: Routing and metrics smoke test
+        run: |
+          # long prompt -> auto routes to the large model (mock); short -> vLLM
+          python - <<'PY'
+          import httpx
+          c = httpx.Client(base_url="http://127.0.0.1:8080/v1", timeout=300)
+          long = c.post("/chat/completions", json={"model": "auto", "max_tokens": 8,
+                        "messages": [{"role": "user", "content": "word " * 5000}]})
+          short = c.post("/chat/completions", json={"model": "auto", "max_tokens": 8,
+                         "messages": [{"role": "user", "content": "Say hi"}]})
+          print(long.headers["x-gateway-backend"], long.headers["x-gateway-route-reason"])
+          print(short.headers["x-gateway-backend"], short.json()["choices"][0]["message"]["content"])
+          assert long.headers["x-gateway-backend"] == "mock-large"
+          assert short.headers["x-gateway-backend"] == "vllm-qwen-0.5b"
+          PY
+          curl -s localhost:8080/metrics | grep -E "^llmgw_(requests_total|ttft_seconds_count|tokens_total|cost_usd_total)" | tee results/metrics.txt
+      - if: always()
+        run: docker logs vllm 2>&1 | tail -40
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: vllm-bench, path: results/ }

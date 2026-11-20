@@ -1,0 +1,4 @@
+backends:
+  - {name: mock, url: "http://127.0.0.1:9001/v1", model: mock, max_inflight: 256}
+models: {small: [mock]}
+routing: {default: small}

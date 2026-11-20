@@ -1,0 +1,27 @@
+# Local GPU (GTX 1650, 4 GB) via Ollama's OpenAI-compatible API: a 0.5B model for most
+# traffic and a 3B model for long or hard prompts.
+backends:
+  - name: ollama-qwen-0.5b
+    url: ${OLLAMA_URL:-http://127.0.0.1:11434/v1}
+    model: qwen2.5:0.5b
+    max_inflight: 8
+    first_token_timeout_s: 60
+  - name: ollama-qwen-3b
+    url: ${OLLAMA_URL:-http://127.0.0.1:11434/v1}
+    model: qwen2.5-coder:3b
+    max_inflight: 4
+    first_token_timeout_s: 120
+
+models:
+  small: [ollama-qwen-0.5b]
+  large: [ollama-qwen-3b]
+
+routing:
+  default: small
+  rules:
+    - {when: {header: "x-quality=high"}, model: large, reason: quality_header}
+    - {when: {min_prompt_tokens: 1000}, model: large, reason: long_prompt}
+    - {when: {any_keyword: ["python", "sql", "code", "function"]}, model: large, reason: code_keyword}
+  fallback:
+    small: [large]
+    large: [small]
