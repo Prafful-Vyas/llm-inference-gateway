@@ -55,9 +55,12 @@ jobs:
             --cap-add SYS_NICE --security-opt seccomp=unconfined \
             -v ~/.cache/huggingface:/root/.cache/huggingface \
             -e VLLM_CPU_KVCACHE_SPACE=4 \
+            -e VLLM_CPU_OMP_THREADS_BIND=0-2 \
             --entrypoint vllm "$VLLM_IMAGE" serve "$MODEL" \
-            --dtype bfloat16 --max-model-len 4096 --max-num-seqs 32
-          for i in $(seq 1 180); do
+            --dtype bfloat16 --max-model-len 4096 --max-num-seqs 32 --enforce-eager
+          # 3 of 4 vCPUs for vLLM (auto-binding left it one core), 1 for the gateway and load generator;
+          # --enforce-eager skips a torch.compile warm-up that took >15 min on this AVX2-only runner.
+          for i in $(seq 1 360); do
             curl -sf localhost:8000/v1/models >/dev/null && echo "vLLM up after $((i*5))s" && exit 0
             docker ps -q -f name=vllm | grep -q . || break
             sleep 5
