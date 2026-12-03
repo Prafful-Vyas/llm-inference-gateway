@@ -91,9 +91,35 @@ python -m bench.loadgen --url http://127.0.0.1:8080/v1 --model small --concurren
 vLLM (as in CI): `docker run -p 8000:8000 --shm-size=4g -e VLLM_CPU_KVCACHE_SPACE=4 -e VLLM_CPU_OMP_THREADS_BIND=0-2 --entrypoint vllm vllm/vllm-openai-cpu:v0.34.0-x86_64 serve Qwen/Qwen2.5-0.5B-Instruct --dtype bfloat16 --max-model-len 4096 --enforce-eager`.
 On a GPU, use `vllm/vllm-openai` and point a backend at it. SGLang and `trtllm-serve` expose the same OpenAI API, so they need only a config entry.
 
-## Tests (21)
+## Escalation to a commercial API, decision log, token-accurate routing
 
-They run against real HTTP mock backends, so streaming, timeouts and dropped connections behave as they do in production. Covered: routing rules; replica and fallback failover (unary and streaming); the circuit breaker opening, the single half-open probe and recovery; first-token timeout; a mid-stream failure ending in an error event with no replay; the 429 admission limit; least-in-flight balancing; usage hiding and inclusion; and config validation.
+Added for [llm-serving-lab](https://github.com/Prafful-Vyas/llm-serving-lab) (projects 04, 05, 08, 09):
+
+* **Escalation to Claude (optional, off by default).**
+  - Uses the official `anthropic` SDK on the beta endpoint, with server-side refusal fallbacks.
+  - System prompts are marked for prompt caching. Sampling parameters are dropped, because current models reject them. Cost and latency are controlled with `output_config.effort`.
+  - **Triggers:** E1, the client sends `x-quality: max`; E2, every local backend failed; E3, a non-streamed JSON request got invalid JSON from the local model.
+  - **Hard caps:** a per-request token limit, an input-length limit, and daily and total USD and request caps. Each request **reserves its worst-case cost inside one SQLite write transaction** before calling the API, so concurrent requests cannot overshoot a cap. When a cap is hit, the request is served locally (fail closed).
+  - **Kill switch:** `ESCALATION_ENABLED=false` at startup, or `POST /admin/escalation` at runtime (needs `GATEWAY_ADMIN_KEY`).
+* **Decision log** (`decision_log:` path): one JSON line per request with class, route and reason, backends tried, escalation outcome, prompt/cached/completion tokens, cost, TTFT and e2e. On E3 requests the log adds the tokens of the rejected local answer to the escalation's, so it reconciles with the Prometheus counters.
+* **Routing:**
+  - `tokenizer_url` counts prompt tokens with the engine's own `/tokenize`, falling back to the character estimate.
+  - New rule conditions: `regex` and `max_prompt_tokens`.
+* **Metrics:** `llmgw_escalations_total{trigger,outcome}`, `llmgw_escalation_spent_usd`, `llmgw_escalation_budget_usd`, plus `llmgw_tokens_total{kind="cached"}`.
+
+## Tests (35)
+
+They run against real HTTP mock backends, so streaming, timeouts and dropped connections behave as they do in production. Covered:
+
+- routing rules; replica and fallback failover (unary and streaming);
+- the circuit breaker opening, the single half-open probe and recovery;
+- first-token timeout; a mid-stream failure ending in an error event with no replay;
+- the 429 admission limit; least-in-flight balancing; usage hiding and inclusion; config validation;
+- every escalation trigger and the kill switch (environment and runtime);
+- cap enforcement, including **50 concurrent escalations with zero overshoot**;
+- refusal and API-error fallback to the local model; the decision log; tokenizer-based routing.
+
+The Anthropic tests use a fake client with the SDK's shape. One test drives the **real SDK** through a mock HTTP transport, to prove the request it serialises (beta header, `fallbacks`, `output_config`, `cache_control`, no `temperature`) and that real response objects parse. Not yet done: a call to the live API. The first one will happen in llm-serving-lab project 08, under its $5 cap.
 
 ## Notes and limits
 

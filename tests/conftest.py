@@ -46,7 +46,7 @@ def make_gateway(mocks):
     for _, b, _ in mocks.values():  # reset injected behaviour between tests
         b.__dict__.update(Behaviour().__dict__)
 
-    def build(**overrides):
+    def build(anthropic_client=None, **overrides):
         cfg = {
             "backends": [{"name": n, "url": mocks[n][0], "model": f"model-{n}",
                           "cost": {"input_per_1m": 1.0, "output_per_1m": 2.0}} for n in MOCKS],
@@ -68,7 +68,7 @@ def make_gateway(mocks):
                     b.update(value.get(b["name"], {}))
             else:
                 cfg[key] = value
-        app = create_app(Config.model_validate(cfg))
+        app = create_app(Config.model_validate(cfg), anthropic_client=anthropic_client)
         client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://gw", timeout=30)
         return app, client
 

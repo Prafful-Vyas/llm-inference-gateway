@@ -26,8 +26,10 @@ class Backend(BaseModel):
 
 class Condition(BaseModel):
     min_prompt_tokens: int | None = None
+    max_prompt_tokens: int | None = None
     header: str | None = None         # e.g. "x-quality=high"
     any_keyword: list[str] | None = None
+    regex: str | None = None          # matched case-insensitively against the user/system text
 
 
 class Rule(BaseModel):
@@ -40,6 +42,43 @@ class Routing(BaseModel):
     rules: list[Rule] = []
     default: str
     fallback: dict[str, list[str]] = {}  # public model -> models to try when all its replicas fail
+    tokenizer_url: str | None = None     # vLLM server root: count prompt tokens with /tokenize instead of chars/4
+    tokenizer_model: str | None = None
+
+
+class EscalationPrice(BaseModel):
+    input_per_1m: float
+    output_per_1m: float
+    cache_read_per_1m: float = 0.0
+    cache_write_per_1m: float = 0.0
+
+
+class EscalationCaps(BaseModel):
+    max_tokens: int = 1024            # per-request output cap (forced)
+    max_input_tokens: int = 8000      # longer prompts are never escalated
+    daily_usd: float = 1.0
+    total_usd: float = 5.0
+    daily_requests: int = 500
+
+
+class EscalationTriggers(BaseModel):
+    quality_header: str | None = "x-quality=max"  # E1
+    local_failure: bool = True                    # E2: every local candidate failed
+    validation: bool = True                       # E3: non-streamed JSON request got invalid JSON locally
+
+
+class Escalation(BaseModel):
+    enabled: bool = False             # ESCALATION_ENABLED=false and POST /admin/escalation also switch it off
+    provider: str = "anthropic"
+    model: str = "claude-opus-5-5"
+    public_name: str = "escalation"
+    effort: str | None = "low"
+    refusal_fallback: bool = True
+    timeout_s: float = 60
+    price: EscalationPrice
+    caps: EscalationCaps = EscalationCaps()
+    triggers: EscalationTriggers = EscalationTriggers()
+    budget_db: str = "escalation-budget.sqlite"
 
 
 class Breaker(BaseModel):
@@ -53,6 +92,8 @@ class Config(BaseModel):
     routing: Routing
     circuit_breaker: Breaker = Breaker()
     auto_model: str = "auto"
+    escalation: Escalation | None = None
+    decision_log: str | None = None   # JSONL path: one line per request (route, backend, tokens, latency, cost)
 
     @model_validator(mode="after")
     def check_refs(self):

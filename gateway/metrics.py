@@ -21,4 +21,9 @@ class Metrics:
         self.tokens = Counter("llmgw_tokens", "Tokens processed", ["backend", "kind"], registry=r)
         self.cost = Counter("llmgw_cost_usd", "Estimated cost from backend-reported usage", ["backend"], registry=r)
         self.inflight = Gauge("llmgw_inflight", "Requests in flight", ["backend"], registry=r)
+        self.escalations = Counter("llmgw_escalations", "Escalation attempts to the commercial API",
+                                   ["trigger", "outcome"], registry=r)
+        self.escalation_spent = Gauge("llmgw_escalation_spent_usd", "Escalation spend (settled + reserved)",
+                                      ["window"], registry=r)
+        self.escalation_budget = Gauge("llmgw_escalation_budget_usd", "Escalation hard cap", ["window"], registry=r)
         self.circuit_open = Gauge("llmgw_circuit_open", "1 while the backend's circuit is open", ["backend"], registry=r)

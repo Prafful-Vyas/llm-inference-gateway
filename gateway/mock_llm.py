@@ -18,6 +18,8 @@ class Behaviour:
     tpot_ms: float = 0.0     # delay per output token
     fail_status: int = 0     # respond with this status instead of tokens
     fail_mid_stream_after: int = 0  # drop the connection after N tokens
+    reply: str | None = None  # fixed non-streamed reply text (e.g. invalid JSON for the E3 tests)
+    tokenize_scale: int = 1   # multiplies /tokenize counts, to prove routing used the real tokenizer
     calls: int = 0
 
 
@@ -25,6 +27,12 @@ def create_mock(name: str = "mock", behaviour: Behaviour | None = None) -> FastA
     app = FastAPI()
     b = app.state.behaviour = behaviour or Behaviour(
         ttft_ms=float(os.getenv("MOCK_TTFT_MS", "0")), tpot_ms=float(os.getenv("MOCK_TPOT_MS", "0")))
+
+    @app.post("/tokenize")
+    async def tokenize(request: Request):
+        body = await request.json()
+        text = body.get("prompt") or "".join(str(m.get("content", "")) for m in body.get("messages", []))
+        return {"count": len(text) // 4 * b.tokenize_scale}
 
     @app.post("/v1/chat/completions")
     async def chat(request: Request):
@@ -39,7 +47,7 @@ def create_mock(name: str = "mock", behaviour: Behaviour | None = None) -> FastA
 
         if not body.get("stream"):
             await asyncio.sleep((b.ttft_ms + b.tpot_ms * n) / 1000)
-            text = " ".join(f"{name}{i}" for i in range(n))
+            text = b.reply if b.reply is not None else " ".join(f"{name}{i}" for i in range(n))
             return {**base, "object": "chat.completion", "usage": usage, "choices": [
                 {"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "length"}]}
 
